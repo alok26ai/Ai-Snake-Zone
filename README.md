@@ -1,67 +1,119 @@
 # AI Snake Zone
 
-AI Snake Zone is a Flutter app for snake identification and education. It combines an on-device photo classifier with a snake encyclopedia, a hospital directory, and quizzes.
+**A Flutter app for snake identification, education, and hospital lookup.**
+
+Scan a snake photo with an on-device TensorFlow Lite model, browse a searchable species encyclopedia, or look up hospitals and their recorded antivenom availability. The app also includes snakebite awareness resources and quizzes.
+
+[Features](#features) · [How the scanner works](#how-the-scanner-works) · [Project structure](#project-structure) · [Android setup](#android-setup)
 
 ## Features
 
-- **Snake Scanner** — Take a photo or select one from the gallery. A TensorFlow Lite model returns up to five predicted labels with scores.
-- **Snake encyclopedia** — Browse species records from a bundled SQLite database.
-- **Hospital directory** — View hospital details, antivenom availability, and opening hours. With location access, the directory can sort hospitals by distance and open their locations in Google Maps.
-- **Education and quizzes** — Read about snake awareness, myths vs. facts, conservation laws, and snakebite first aid. The home screen opens Firebase email/password sign-in before the quizzes and provides a registration screen.
-- **Localization** — The app configures English and Bangla locales, with English as the fallback.
-
-## Repository contents
-
-This repository contains the Dart source in `lib/`. The original upload includes neither the Flutter package manifest nor the platform project files or runtime assets. Restore those files before building or running the app.
-
-| Source | Role |
+| Feature | What you can do |
 | --- | --- |
-| [`lib/main.dart`](lib/main.dart) | App startup, localization, and navigation |
-| [`lib/home_page.dart`](lib/home_page.dart) | Home screen and feature entry points |
-| [`lib/scanner.dart`](lib/scanner.dart), [`lib/snake_classifier.dart`](lib/snake_classifier.dart) | Photo selection and TensorFlow Lite inference |
-| [`lib/snake_encyclopedia.dart`](lib/snake_encyclopedia.dart), [`lib/hospital_info.dart`](lib/hospital_info.dart) | Species records and location-aware hospital directory |
-| [`lib/quiz.dart`](lib/quiz.dart), [`lib/login.dart`](lib/login.dart), [`lib/register.dart`](lib/register.dart) | Quiz navigation and Firebase Authentication |
+| **Snake Scanner** | Take a photo or select one from your gallery and see up to three predicted labels with scores. |
+| **Snake Encyclopedia** | Search species records and browse details such as scientific names, habitats, venom types, and regions in Bangladesh. |
+| **Hospital Directory** | Check recorded antivenom availability, 24/7 status, and contact details, then open a hospital in Google Maps. With location access, the app ranks hospitals by antivenom availability and sorts by distance within each group. |
+| **Education** | Browse snake awareness, myths and facts, conservation laws, and snakebite first aid. |
+| **Quizzes** | Register or sign in with Firebase email/password authentication to access four topic quizzes from the home screen. |
 
-## Run on Android
+The app configures English (`en`) and Bangla (`bn`) locales through `easy_localization`, with English as the fallback.
 
-1. Clone the repository.
+## How the scanner works
 
-   ```bash
-   git clone https://github.com/alok26ai/Ai-Snake-Zone.git
-   cd Ai-Snake-Zone
-   ```
+```mermaid
+flowchart LR
+    Photo["Camera or gallery"] --> Resize["Resize to 256 × 256 RGB"]
+    Resize --> Model["On-device TensorFlow Lite"]
+    Model --> Results["Top three labels and scores"]
+```
 
-2. Install Flutter and the Android toolchain, then run `flutter doctor`. Restore the original `pubspec.yaml` and `android/` directory. If those files are unavailable, generate an empty Android Flutter project in a separate directory and copy this repository’s `lib/` into it. Use the dependencies listed below and keep the original versions when available.
-3. Restore the assets listed below and register them under `flutter.assets` in `pubspec.yaml`.
-4. Register the Android application with Firebase, enable the **Email/Password** sign-in provider, and run `flutterfire configure` for the Firebase project and Android application ID you intend to use. This generates the matching `lib/firebase_options.dart`.
-5. Configure Android internet access for Firebase and foreground location access for the hospital directory. For camera and photo selection, follow the platform setup for `image_picker`.
-6. From the directory containing `pubspec.yaml`, run the app on a connected Android device or emulator.
+The classifier loads `snakes_model.tflite` from the app bundle and uses `labels.txt` to map output indices to labels. Keep one label per line in the model's output order. [Scanner UI](lib/scanner.dart) · [Classifier](lib/snake_classifier.dart)
 
-   ```bash
-   flutter pub get
-   flutter devices
-   flutter run -d <device-id>
-   ```
+## Project structure
 
-### Dependencies used by the source
+```text
+.
+├── README.md
+└── lib/
+    ├── main.dart                  # Startup, localization, and routes
+    ├── home_page.dart              # Feature navigation
+    ├── splash_screen.dart
+    ├── scanner.dart                # Camera, gallery, and results
+    ├── snake_classifier.dart       # Image preprocessing and inference
+    ├── snake_encyclopedia.dart      # Species search and details
+    ├── hospital_info.dart          # Location, hospital records, and map links
+    ├── awareness.dart
+    ├── myth_vs_fact.dart
+    ├── conservation_laws.dart
+    ├── first_aid.dart
+    ├── quiz.dart                   # Quiz menu
+    ├── *_quiz.dart                 # Four topic quizzes
+    ├── login.dart
+    ├── register.dart
+    └── firebase_options.dart
+```
 
-| Area | Packages |
+## Android setup
+
+> **Source-only checkout.** The repository contains the Dart source. To build the app, restore the original `pubspec.yaml`, the `android/` project, and the runtime assets listed below.
+
+### 1. Clone and restore the Flutter project
+
+Install Flutter and the Android toolchain, then check your setup with the following commands.
+
+```bash
+git clone https://github.com/alok26ai/Ai-Snake-Zone.git
+cd Ai-Snake-Zone
+flutter doctor
+```
+
+Restore the original manifest and Android project in the checkout. If you only have the Dart source, create a separate Android Flutter project with `flutter create --empty --platforms=android snake_zone`, copy this repository's `lib/` files into it, and add the dependencies below. Use the original dependency versions when available.
+
+| Purpose | Packages |
 | --- | --- |
-| App and localization | Flutter SDK, `easy_localization` |
-| Firebase | `firebase_core`, `firebase_auth` |
-| Scanner | `image_picker`, `image`, `tflite_flutter` |
-| Local data | `path_provider`, `sqflite` |
-| Location and links | `geolocator`, `latlong2`, `url_launcher` |
-| Tile caching initialization | `flutter_map_tile_caching` (the startup code uses the v10 ObjectBox API) |
+| UI and locales | Flutter SDK, `easy_localization` |
+| Photo selection and inference | `image_picker`, `image`, `tflite_flutter` |
+| Local SQLite data | `sqflite`, `path_provider` |
+| Location and map links | `geolocator`, `latlong2`, `url_launcher` |
+| Email/password authentication | `firebase_core`, `firebase_auth` |
+| Tile cache initialization | `flutter_map_tile_caching` with the v10 ObjectBox API |
 
-### Required assets
+### 2. Restore and register the assets
 
-| Path | Contents |
+| Path | Files |
 | --- | --- |
-| `assets/splash_screen.png` | Splash screen image |
+| `assets/splash_screen.png` | Splash screen artwork |
 | `assets/images/` | `snakezone_title.png`, `snake_top.png`, `snake_bottom.png`, `scanner.png`, `myth.png`, `awareness.png`, `laws.png`, `firstaid.png` |
-| `assets/db/` | `snakes.db`, `hospitals.db`, `myth_vs_fact.db`, `awareness.db`, `conservation_laws.db`, `first_aid.db` |
-| `assets/ml/` | `snakes_model.tflite` and `labels.txt` |
-| `assets/translations/` | `en.json` and `bn.json` |
+| `assets/db/` | `snakes.db`, `hospitals.db`, `awareness.db`, `myth_vs_fact.db`, `conservation_laws.db`, `first_aid.db` |
+| `assets/ml/` | `snakes_model.tflite`, `labels.txt` |
+| `assets/translations/` | `en.json`, `bn.json` |
 
-The SQLite files must match the table and column names used by the source. The scanner expects the original model’s 256 × 256 RGB input and one label per output class in model order.
+Merge the asset list below into the existing `flutter` section of `pubspec.yaml`.
+
+```yaml
+flutter:
+  assets:
+    - assets/splash_screen.png
+    - assets/images/
+    - assets/db/
+    - assets/ml/
+    - assets/translations/
+```
+
+Use SQLite files with the schemas expected by the app. The encyclopedia reads the `snakes` table, the hospital directory reads `hospitals`, and the education screens read either `myths` or `items` from their respective databases.
+
+### 3. Configure Firebase and Android permissions
+
+- Register the Android application ID in your Firebase project and enable the **Email/Password** sign-in provider.
+- With the FlutterFire CLI installed, run `flutterfire configure --platforms=android` from the Flutter project root to generate `lib/firebase_options.dart` for that project.
+- Ensure the Android manifest declares internet and foreground location permissions. The hospital directory requests location access when opened.
+
+### 4. Run the app
+
+```bash
+flutter pub get
+flutter devices
+flutter run
+```
+
+If Flutter lists multiple devices, pass the Android device ID with `flutter run -d <device-id>`. After launch, check the scanner with a gallery photo, open the hospital directory to test location access, and sign in to launch a quiz.
